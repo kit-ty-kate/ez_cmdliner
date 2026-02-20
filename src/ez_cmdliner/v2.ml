@@ -215,14 +215,17 @@ module EZCMD = struct
     | None -> `Help (`Pager, None) (* help about the program. *)
     | Some topic -> (
         let topics = ("topics" :: List.map fst more_topics) @ cmds in
-        let conv, _ = Cmdliner.Arg.enum (List.rev_map (fun s -> (s, s)) topics) in
+        let conv =
+          Cmdliner.Arg.conv_parser @@
+          Cmdliner.Arg.enum (List.rev_map (fun s -> (s, s)) topics)
+        in
         match conv topic with
-        | `Error e -> `Error (false, e)
-        | `Ok t when t = "topics" ->
+        | Error (`Msg e) -> `Error (false, e)
+        | Ok t when t = "topics" ->
             List.iter print_endline topics;
             `Ok ()
-        | `Ok t when List.mem t cmds -> `Help (man_format, Some t)
-        | `Ok t ->
+        | Ok t when List.mem t cmds -> `Help (man_format, Some t)
+        | Ok t ->
             let page =
               ((topic, 7, "", "", ""), `S topic :: List.assoc t more_topics)
             in
@@ -570,7 +573,7 @@ Overview of sub-commands::
               match path with
               | [] ->
                   if node.node_cmd != None then
-                    Printf.kprintf failwith
+                    Printf.ksprintf failwith
                       "The subcommand '%s' has been defined twice"
                       cmd.sub_name
                   ;
